@@ -1,0 +1,182 @@
+{
+  "entities": {
+    "StocktakeItem": {
+      "title": "StocktakeItem",
+      "description": "A shed inventory item scanned or logged with NZD valuation and resale metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the shed owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Item name, brand, and model.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Power Tools",
+            "Hand Tools",
+            "Garden & Outdoor",
+            "Automotive & Mechanical",
+            "Building & Hardware",
+            "Electrical & Lighting",
+            "Sports & Recreation",
+            "Household & Storage",
+            "Scrap / Spare Parts",
+            "Other"
+          ]
+        },
+        "condition": {
+          "type": "string",
+          "enum": [
+            "Like New",
+            "Good (Working)",
+            "Fair (Used/Worn)",
+            "For Parts / Untested"
+          ]
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Count of units in stock."
+        },
+        "priceNzd": {
+          "type": "number",
+          "description": "Estimated outright NZD resale price per unit."
+        },
+        "priceRangeLowNzd": {
+          "type": "number",
+          "description": "Low end of NZD market valuation range."
+        },
+        "priceRangeHighNzd": {
+          "type": "number",
+          "description": "High end of NZD market valuation range."
+        },
+        "bestPlatform": {
+          "type": "string",
+          "description": "Recommended NZ selling platform.",
+          "maxLength": 80
+        },
+        "marketNotes": {
+          "type": "string",
+          "description": "AI valuation notes and buyer tips for NZ market.",
+          "maxLength": 600
+        },
+        "safetyFlag": {
+          "type": "string",
+          "description": "Optional safety, recall, or hazmat notice.",
+          "maxLength": 300
+        },
+        "scanMode": {
+          "type": "string",
+          "enum": ["single", "bulk", "plate", "voice", "manual"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unsold", "listed", "sold"]
+        },
+        "soldPriceNzd": {
+          "type": "number",
+          "description": "Actual cash earned in NZD when marked sold."
+        },
+        "notes": {
+          "type": "string",
+          "description": "User shed location or custom notes.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "category",
+        "condition",
+        "quantity",
+        "priceNzd",
+        "priceRangeLowNzd",
+        "priceRangeHighNzd",
+        "bestPlatform",
+        "marketNotes",
+        "safetyFlag",
+        "scanMode",
+        "status",
+        "soldPriceNzd",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShedConfig": {
+      "title": "ShedConfig",
+      "description": "User shed scanner preferences, scan counter, and linked Google Sheet metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scanCount": {
+          "type": "integer"
+        },
+        "linkedSpreadsheetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "linkedSpreadsheetTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "linkedSheetTab": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "autoPilotEnabled": {
+          "type": "boolean"
+        },
+        "lastSyncedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "scanCount",
+        "linkedSpreadsheetId",
+        "linkedSpreadsheetTitle",
+        "linkedSheetTab",
+        "autoPilotEnabled",
+        "lastSyncedAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/stocktakeItems/{itemId}": {
+      "schema": { "$ref": "#/entities/StocktakeItem" },
+      "description": "Private shed stocktake inventory items owned by the authenticated user."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ShedConfig" },
+      "description": "Private user preferences, scan counter, and linked Google Sheet config."
+    }
+  }
+}

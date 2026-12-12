@@ -1,0 +1,6 @@
+{
+  "name": "ShedStock AI",
+  "description": "AI-powered shed stocktake scanner with live New Zealand resale valuation (NZD), cloud ledger sync, and Google Sheets export.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

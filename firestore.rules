@@ -1,0 +1,283 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Power Tools',
+        'Hand Tools',
+        'Garden & Outdoor',
+        'Automotive & Mechanical',
+        'Building & Hardware',
+        'Electrical & Lighting',
+        'Sports & Recreation',
+        'Household & Storage',
+        'Scrap / Spare Parts',
+        'Other'
+      ];
+    }
+
+    function isValidCondition(cond) {
+      return cond in [
+        'Like New',
+        'Good (Working)',
+        'Fair (Used/Worn)',
+        'For Parts / Untested'
+      ];
+    }
+
+    function isValidScanMode(mode) {
+      return mode in ['single', 'bulk', 'plate', 'voice', 'manual'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['unsold', 'listed', 'sold'];
+    }
+
+    function isValidStocktakeItem(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'name',
+        'category',
+        'condition',
+        'quantity',
+        'priceNzd',
+        'priceRangeLowNzd',
+        'priceRangeHighNzd',
+        'bestPlatform',
+        'marketNotes',
+        'safetyFlag',
+        'scanMode',
+        'status',
+        'soldPriceNzd',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'name',
+        'category',
+        'condition',
+        'quantity',
+        'priceNzd',
+        'priceRangeLowNzd',
+        'priceRangeHighNzd',
+        'bestPlatform',
+        'marketNotes',
+        'safetyFlag',
+        'scanMode',
+        'status',
+        'soldPriceNzd',
+        'notes',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId is string &&
+      data.ownerId == request.auth.uid &&
+      data.ownerId == userId &&
+      isValidId(data.ownerId) &&
+      data.name is string &&
+      data.name.size() >= 1 &&
+      data.name.size() <= 200 &&
+      data.category is string &&
+      isValidCategory(data.category) &&
+      data.condition is string &&
+      isValidCondition(data.condition) &&
+      data.quantity is int &&
+      data.quantity >= 1 &&
+      data.quantity <= 10000 &&
+      (data.priceNzd is int || data.priceNzd is float) &&
+      data.priceNzd >= 0 &&
+      data.priceNzd <= 1000000 &&
+      (data.priceRangeLowNzd is int || data.priceRangeLowNzd is float) &&
+      data.priceRangeLowNzd >= 0 &&
+      data.priceRangeLowNzd <= 1000000 &&
+      (data.priceRangeHighNzd is int || data.priceRangeHighNzd is float) &&
+      data.priceRangeHighNzd >= 0 &&
+      data.priceRangeHighNzd <= 1000000 &&
+      data.bestPlatform is string &&
+      data.bestPlatform.size() <= 80 &&
+      data.marketNotes is string &&
+      data.marketNotes.size() <= 600 &&
+      data.safetyFlag is string &&
+      data.safetyFlag.size() <= 300 &&
+      data.scanMode is string &&
+      isValidScanMode(data.scanMode) &&
+      data.status is string &&
+      isValidStatus(data.status) &&
+      (data.soldPriceNzd is int || data.soldPriceNzd is float) &&
+      data.soldPriceNzd >= 0 &&
+      data.soldPriceNzd <= 1000000 &&
+      data.notes is string &&
+      data.notes.size() <= 500 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidShedConfig(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'scanCount',
+        'linkedSpreadsheetId',
+        'linkedSpreadsheetTitle',
+        'linkedSheetTab',
+        'autoPilotEnabled',
+        'lastSyncedAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'scanCount',
+        'linkedSpreadsheetId',
+        'linkedSpreadsheetTitle',
+        'linkedSheetTab',
+        'autoPilotEnabled',
+        'lastSyncedAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId is string &&
+      data.ownerId == request.auth.uid &&
+      data.ownerId == userId &&
+      isValidId(data.ownerId) &&
+      data.scanCount is int &&
+      data.scanCount >= 0 &&
+      data.scanCount <= 1000000 &&
+      data.linkedSpreadsheetId is string &&
+      data.linkedSpreadsheetId.size() <= 128 &&
+      data.linkedSpreadsheetTitle is string &&
+      data.linkedSpreadsheetTitle.size() <= 200 &&
+      data.linkedSheetTab is string &&
+      data.linkedSheetTab.size() <= 100 &&
+      data.autoPilotEnabled is bool &&
+      data.lastSyncedAt is string &&
+      data.lastSyncedAt.size() <= 64 &&
+      data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/stocktakeItems/{itemId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(itemId);
+      allow list: if isOwner(userId);
+
+      allow create: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(itemId) &&
+        isValidStocktakeItem(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(itemId) &&
+        isValidStocktakeItem(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'category',
+            'condition',
+            'quantity',
+            'priceNzd',
+            'priceRangeLowNzd',
+            'priceRangeHighNzd',
+            'bestPlatform',
+            'marketNotes',
+            'safetyFlag',
+            'notes',
+            'status',
+            'soldPriceNzd',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'soldPriceNzd',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'quantity',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(itemId) &&
+        existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(settingId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(settingId) &&
+        isValidShedConfig(incoming(), userId) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(settingId) &&
+        isValidShedConfig(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'scanCount',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'autoPilotEnabled',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'linkedSpreadsheetId',
+            'linkedSpreadsheetTitle',
+            'linkedSheetTab',
+            'lastSyncedAt',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidId(settingId);
+    }
+  }
+}
