@@ -11,6 +11,7 @@ import {
   LogOut,
   Warehouse,
 } from 'lucide-react';
+import { Analytics } from '@vercel/analytics/react';
 import { AnimatedNumber } from './components/AnimatedNumber';
 import { CategoryBreakdown } from './components/CategoryBreakdown';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -691,6 +692,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <AppWorkspace />
+      <Analytics />
     </ErrorBoundary>
   );
 }
