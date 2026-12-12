@@ -532,7 +532,7 @@ export const ShedStrategistPanel: React.FC<ShedStrategistPanelProps> = ({
           )}
 
           {messages.length > 0 && (
-            <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
+            <div className="space-y-3 max-h-[48dvh] sm:max-h-[380px] overflow-y-auto pr-1">
               {messages.map((msg) => (
                 <div
                   key={msg.id}

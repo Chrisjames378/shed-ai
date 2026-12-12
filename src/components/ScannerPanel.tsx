@@ -883,9 +883,11 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
         </button>
       </div>
 
-      <div className="p-4 space-y-4">
-        {/* Viewfinder / Preview Stage */}
-        <div className="relative w-full h-56 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center">
+      <div className="p-3.5 sm:p-4 space-y-4 sm:max-lg:grid sm:max-lg:grid-cols-12 sm:max-lg:gap-4 sm:max-lg:space-y-0 items-start">
+        {/* Left Pane in Phone Landscape / Tablet Portrait: Viewfinder, Camera Actions & Quick Alerts */}
+        <div className="sm:max-lg:col-span-5 space-y-3 sm:space-y-4">
+          {/* Viewfinder / Preview Stage */}
+          <div className="relative w-full h-48 min-[400px]:h-56 sm:max-lg:h-48 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center">
           {cameraActive && (
             <>
               <video
@@ -956,10 +958,10 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
                 <ScanLine className="w-5 h-5" />
               </div>
               <p className="text-xs font-medium text-slate-300">
-                Ready for Oppo A6x or desktop camera
+                Ready for Oppo A6x, phone, tablet &amp; desktop
               </p>
               <p className="text-[11px] text-slate-500">
-                Use live rear camera, native photo capture, or hands-free voice
+                Works in portrait or landscape · live rear cam, photo, or voice
               </p>
             </div>
           )}
@@ -1013,13 +1015,13 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
           className="hidden"
         />
 
-        {/* Action Grid — >= 44px touch targets */}
+        {/* Action Grid — >= 44px touch targets, tuned for 320px–430px portrait & landscape */}
         <div className="grid grid-cols-2 gap-2">
           {!cameraActive ? (
             <button
               type="button"
               onClick={startRearCamera}
-              className="min-h-[44px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-2 rounded-xl text-xs flex items-center justify-center gap-2 transition whitespace-nowrap"
+              className="min-h-[44px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs flex items-center justify-center gap-1.5 sm:gap-2 transition whitespace-nowrap"
             >
               <Video className="w-4 h-4 shrink-0" />
               <span>Live Rear Cam</span>
@@ -1030,7 +1032,7 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
                 type="button"
                 disabled={analyzing}
                 onClick={snapLivePhoto}
-                className="col-span-2 min-h-[44px] bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-bold px-3 py-2 rounded-xl text-xs flex items-center justify-center gap-2 transition whitespace-nowrap"
+                className="col-span-2 min-h-[44px] bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-bold px-2.5 sm:px-3 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 sm:gap-2 transition whitespace-nowrap"
               >
                 <Camera className="w-4 h-4 shrink-0" />
                 <span>Snap &amp; Price</span>
@@ -1038,7 +1040,7 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
               <button
                 type="button"
                 onClick={stopCameraStream}
-                className="min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-3 py-2 rounded-xl text-xs border border-slate-700 flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                className="min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-2 sm:px-3 py-2 rounded-xl text-xs border border-slate-700 flex items-center justify-center gap-1.5 transition whitespace-nowrap"
               >
                 <StopCircle className="w-4 h-4 shrink-0" />
                 <span>Stop</span>
@@ -1050,17 +1052,17 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
             <button
               type="button"
               onClick={() => nativeCameraRef.current?.click()}
-              className="min-h-[44px] bg-slate-800 hover:bg-slate-700 text-white font-semibold px-3 py-2 rounded-xl text-xs border border-slate-700 flex items-center justify-center gap-2 transition whitespace-nowrap"
+              className="min-h-[44px] bg-slate-800 hover:bg-slate-700 text-white font-semibold px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs border border-slate-700 flex items-center justify-center gap-1.5 sm:gap-2 transition whitespace-nowrap"
             >
               <Camera className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Oppo Camera</span>
+              <span>Native Camera</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={() => galleryInputRef.current?.click()}
-            className="min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-3 py-2 rounded-xl text-xs border border-slate-700 flex items-center justify-center gap-2 transition whitespace-nowrap"
+            className="min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs border border-slate-700 flex items-center justify-center gap-1.5 sm:gap-2 transition whitespace-nowrap"
           >
             <ImageIcon className="w-4 h-4 text-sky-400 shrink-0" />
             <span>Photo / Gallery</span>
@@ -1069,7 +1071,7 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
           <button
             type="button"
             onClick={() => setShowQuickNote((v) => !v)}
-            className="min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-3 py-2 rounded-xl text-xs border border-slate-700 flex items-center justify-center gap-2 transition whitespace-nowrap"
+            className="min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-2 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs border border-slate-700 flex items-center justify-center gap-1.5 sm:gap-2 transition whitespace-nowrap"
           >
             <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
             <span>Describe / Type</span>
@@ -1078,7 +1080,7 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
           <button
             type="button"
             onClick={handleVoiceDictationToggle}
-            className={`col-span-2 min-h-[44px] font-semibold px-3 py-2 rounded-xl text-xs border flex items-center justify-center gap-2 transition whitespace-nowrap ${
+            className={`col-span-2 min-h-[44px] font-semibold px-2.5 sm:px-3 py-2 rounded-xl text-[11px] sm:text-xs border flex items-center justify-center gap-1.5 sm:gap-2 transition whitespace-nowrap ${
               isListening
                 ? 'bg-rose-600/20 border-rose-500/50 text-rose-200'
                 : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-100'
@@ -1087,12 +1089,12 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
             {isListening ? (
               <>
                 <MicOff className="w-4 h-4 text-rose-400 shrink-0" />
-                <span>Listening... Tap to Finish Dictation</span>
+                <span>Listening... Tap to Finish</span>
               </>
             ) : (
               <>
                 <Mic className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Talk &amp; Price (Hands-Free Dictation)</span>
+                <span>Talk &amp; Price (Hands-Free)</span>
               </>
             )}
           </button>
@@ -1160,10 +1162,13 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
             </span>
           </div>
         )}
+        </div>
 
+        {/* Right Pane in Phone Landscape / Tablet Portrait: Shelf Picks, AI Valuation & Item Editor */}
+        <div className="sm:max-lg:col-span-7 space-y-3 sm:space-y-4">
         {/* Multi-Item Shelf Detection Selector */}
         {detectedItems.length > 1 && (
-          <div className="pt-3 border-t border-slate-800 space-y-2">
+          <div className="pt-3 sm:max-lg:pt-0 border-t sm:max-lg:border-t-0 border-slate-800 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-amber-300">
                 {detectedItems.length} Items Spotted on Shelf
@@ -1295,7 +1300,7 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
         )}
 
         {/* Item Editor & Valuation Form */}
-        <form onSubmit={handleFormSubmit} className="space-y-3 pt-3 border-t border-slate-800">
+        <form onSubmit={handleFormSubmit} className="space-y-3 pt-3 sm:max-lg:pt-0 border-t sm:max-lg:border-t-0 border-slate-800">
           {editingItem && (
             <div className="flex items-center justify-between text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
               <span className="font-medium truncate">Editing: {editingItem.name}</span>
@@ -1464,7 +1469,7 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
 
             {showMoreFields && (
               <div className="mt-2.5 p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   <div>
                     <label htmlFor="item-low" className="block text-[11px] text-slate-400 mb-1">
                       Quick-Sale Low ($)
@@ -1503,7 +1508,7 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
                       className="w-full min-h-[38px] bg-slate-900 border border-slate-700 rounded-lg px-2.5 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-emerald-500"
                     />
                   </div>
-                  <div>
+                  <div className="col-span-2 sm:col-span-1">
                     <label
                       htmlFor="item-platform"
                       className="block text-[11px] text-slate-400 mb-1"
@@ -1598,7 +1603,7 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 min-w-[180px] min-h-[44px] bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-semibold text-sm rounded-xl px-4 flex items-center justify-center gap-2 transition"
+              className="flex-1 min-w-[150px] min-h-[44px] bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-semibold text-xs sm:text-sm rounded-xl px-4 flex items-center justify-center gap-2 transition"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -1678,6 +1683,7 @@ export const ScannerPanel: React.FC<ScannerPanelProps> = ({
             )}
           </div>
         </form>
+        </div>
       </div>
     </section>
   );

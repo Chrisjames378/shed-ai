@@ -341,7 +341,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
           <div
             role="tablist"
             aria-label="Filter by status"
-            className="inline-flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-medium"
+            className="inline-flex max-w-full overflow-x-auto bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-medium"
           >
             {(
               [
@@ -825,7 +825,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                           )}
                         </td>
 
-                        <td className="py-3 px-4 text-right whitespace-nowrap no-print">
+                        <td className="py-3 px-3 lg:px-4 text-right whitespace-nowrap no-print">
                           <div className="inline-flex items-center gap-1">
                             {!isSold ? (
                               <>
@@ -838,7 +838,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                                     setConfirmDeleteId(null);
                                   }}
                                   title="Mark Sold"
-                                  className="min-h-[34px] px-2.5 py-1 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/30 text-emerald-300 font-medium text-[11px] inline-flex items-center gap-1 transition"
+                                  className="min-h-[38px] lg:min-h-[34px] px-2.5 py-1 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/30 text-emerald-300 font-medium text-[11px] inline-flex items-center gap-1 transition"
                                 >
                                   <DollarSign className="w-3.5 h-3.5" />
                                   <span>Sold</span>
@@ -852,7 +852,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                                       item.status === 'listed' ? 'unsold' : 'listed'
                                     )
                                   }
-                                  className="min-h-[34px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition"
+                                  className="min-h-[38px] lg:min-h-[34px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition"
                                 >
                                   {item.status === 'listed' ? 'Unlist' : 'List'}
                                 </button>
@@ -863,7 +863,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                                 disabled={busyId === item.id}
                                 onClick={() => handleQuickStatus(item, 'unsold')}
                                 title="Mark Unsold"
-                                className="min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] inline-flex items-center gap-1 transition"
+                                className="min-h-[38px] lg:min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] inline-flex items-center gap-1 transition"
                               >
                                 <RotateCcw className="w-3 h-3" />
                                 <span>Reopen</span>
@@ -888,7 +888,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                               }
                               aria-label={`AI listing for ${item.name}`}
                               title="Generate AI Trade Me & FB listing"
-                              className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 inline-flex items-center justify-center transition"
+                              className="min-h-[38px] min-w-[38px] lg:min-h-[34px] lg:min-w-[34px] rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 inline-flex items-center justify-center transition"
                             >
                               <Sparkles className="w-3.5 h-3.5" />
                             </button>
@@ -905,7 +905,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                               }}
                               aria-label={`Copy listing for ${item.name}`}
                               title="Copy NZ listing text"
-                              className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 inline-flex items-center justify-center transition"
+                              className="min-h-[38px] min-w-[38px] lg:min-h-[34px] lg:min-w-[34px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 inline-flex items-center justify-center transition"
                             >
                               <Copy className="w-3.5 h-3.5" />
                             </button>
@@ -915,7 +915,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                               onClick={() => onEditItem(item)}
                               aria-label={`Edit ${item.name}`}
                               title="Edit item"
-                              className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 inline-flex items-center justify-center transition"
+                              className="min-h-[38px] min-w-[38px] lg:min-h-[34px] lg:min-w-[34px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 inline-flex items-center justify-center transition"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
@@ -925,7 +925,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                               onClick={() => onDuplicateItem(item)}
                               aria-label={`Duplicate ${item.name}`}
                               title="Duplicate item"
-                              className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 inline-flex items-center justify-center transition"
+                              className="min-h-[38px] min-w-[38px] lg:min-h-[34px] lg:min-w-[34px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 inline-flex items-center justify-center transition"
                             >
                               <CopyPlus className="w-3.5 h-3.5" />
                             </button>
@@ -937,7 +937,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                                 setSellingItemId(null);
                               }}
                               aria-label={`Delete ${item.name}`}
-                              className="min-h-[34px] min-w-[34px] rounded-lg bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-300 inline-flex items-center justify-center transition"
+                              className="min-h-[38px] min-w-[38px] lg:min-h-[34px] lg:min-w-[34px] rounded-lg bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-300 inline-flex items-center justify-center transition"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1014,9 +1014,9 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
             </table>
           </div>
 
-          {/* Mobile Touch-First List (< md) */}
-          <div className="md:hidden divide-y divide-slate-800/80">
-            <div className="px-4 py-2.5 bg-slate-950/60 flex items-center justify-between text-xs text-slate-300 no-print">
+          {/* Mobile Touch-First List (< md): 1-col in Portrait, 2-col Cards in Landscape */}
+          <div className="md:hidden">
+            <div className="px-4 py-2.5 bg-slate-950/60 border-b border-slate-800/80 flex items-center justify-between text-xs text-slate-300 no-print">
               <label className="inline-flex items-center gap-2.5 min-h-[36px] cursor-pointer">
                 <input
                   type="checkbox"
@@ -1033,6 +1033,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
               </span>
             </div>
 
+            <div className="divide-y divide-slate-800/80 sm:divide-y-0 sm:grid sm:grid-cols-2 sm:gap-2.5 sm:p-3">
             {filteredItems.map((item) => {
               const totalEst = item.priceNzd * item.quantity;
               const isSold = item.status === 'sold';
@@ -1043,11 +1044,11 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
               return (
                 <div
                   key={item.id}
-                  className={`p-4 space-y-2.5 transition-colors ${
-                    isSelected ? 'bg-emerald-950/20' : ''
+                  className={`p-3.5 sm:p-3.5 sm:rounded-xl sm:border sm:border-slate-800/90 space-y-2.5 transition-colors ${
+                    isSelected ? 'bg-emerald-950/20' : 'sm:bg-slate-950/40'
                   }`}
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-2.5">
                     <label className="min-h-[44px] min-w-[32px] flex items-start justify-center pt-1 cursor-pointer no-print">
                       <input
                         type="checkbox"
@@ -1058,13 +1059,13 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                       />
                     </label>
 
-                    <div className="flex-1 min-w-0 flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0 flex items-start justify-between gap-2.5">
                       <div className="min-w-0">
                         <h3 className="text-sm font-semibold text-white leading-snug">
                           {item.name}
                         </h3>
                         <div className="text-xs text-slate-400 mt-0.5">
-                          {item.category} · {item.condition} · Qty {item.quantity}
+                          {item.category} · {item.condition}
                         </div>
                       </div>
                       <div className="text-right shrink-0 font-mono tabular-nums">
@@ -1082,15 +1083,40 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                     </div>
                   </div>
 
-                  {item.notes && <p className="text-xs text-slate-400 pl-10">{item.notes}</p>}
+                  {item.notes && <p className="text-xs text-slate-400 pl-9">{item.notes}</p>}
                   {item.safetyFlag && (
-                    <p className="text-xs text-amber-300 pl-10 flex items-center gap-1.5">
+                    <p className="text-xs text-amber-300 pl-9 flex items-center gap-1.5">
                       <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                       <span>{item.safetyFlag}</span>
                     </p>
                   )}
 
-                  <div className="flex flex-wrap items-center gap-2 pt-1 pl-10 no-print">
+                  {/* Inline Quantity Stepper + Quick Actions */}
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1 pl-9 no-print">
+                    <div className="inline-flex items-center bg-slate-950 border border-slate-800 rounded-xl p-0.5">
+                      <button
+                        type="button"
+                        disabled={item.quantity <= 1 || busyId === item.id}
+                        onClick={() => onAdjustQuantity(item, item.quantity - 1)}
+                        aria-label={`Decrease quantity of ${item.name}`}
+                        className="min-h-[38px] min-w-[34px] rounded-lg hover:bg-slate-800 disabled:opacity-35 text-slate-300 inline-flex items-center justify-center transition"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="px-1.5 text-xs font-mono tabular-nums text-slate-200">
+                        {item.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={item.quantity >= 10000 || busyId === item.id}
+                        onClick={() => onAdjustQuantity(item, item.quantity + 1)}
+                        aria-label={`Increase quantity of ${item.name}`}
+                        className="min-h-[38px] min-w-[34px] rounded-lg hover:bg-slate-800 disabled:opacity-35 text-slate-300 inline-flex items-center justify-center transition"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
                     {!isSold ? (
                       <button
                         type="button"
@@ -1099,18 +1125,18 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                           setSoldInputPrice(String(Math.round(totalEst)));
                           setConfirmDeleteId(null);
                         }}
-                        className="min-h-[44px] flex-1 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-semibold text-xs rounded-xl px-3 flex items-center justify-center gap-1.5 transition"
+                        className="min-h-[42px] flex-1 min-w-[92px] bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 font-semibold text-xs rounded-xl px-2.5 flex items-center justify-center gap-1 transition whitespace-nowrap"
                       >
-                        <DollarSign className="w-4 h-4" />
-                        <span>Mark Sold</span>
+                        <DollarSign className="w-3.5 h-3.5" />
+                        <span>Sold</span>
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={() => handleQuickStatus(item, 'unsold')}
-                        className="min-h-[44px] flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs rounded-xl px-3 flex items-center justify-center gap-1.5 transition"
+                        className="min-h-[42px] flex-1 min-w-[92px] bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs rounded-xl px-2.5 flex items-center justify-center gap-1 transition whitespace-nowrap"
                       >
-                        <RotateCcw className="w-4 h-4" />
+                        <RotateCcw className="w-3.5 h-3.5" />
                         <span>Reopen</span>
                       </button>
                     )}
@@ -1132,7 +1158,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                         )
                       }
                       aria-label={`AI listing for ${item.name}`}
-                      className="min-h-[44px] min-w-[44px] bg-slate-800 hover:bg-slate-700 text-emerald-300 rounded-xl flex items-center justify-center transition"
+                      className="min-h-[42px] min-w-[42px] bg-slate-800 hover:bg-slate-700 text-emerald-300 rounded-xl flex items-center justify-center transition"
                     >
                       <Sparkles className="w-4 h-4" />
                     </button>
@@ -1148,7 +1174,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                         }
                       }}
                       aria-label={`Copy listing for ${item.name}`}
-                      className="min-h-[44px] min-w-[44px] bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl flex items-center justify-center transition"
+                      className="min-h-[42px] min-w-[42px] bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl flex items-center justify-center transition"
                     >
                       <Copy className="w-4 h-4" />
                     </button>
@@ -1157,9 +1183,18 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                       type="button"
                       onClick={() => onEditItem(item)}
                       aria-label={`Edit ${item.name}`}
-                      className="min-h-[44px] min-w-[44px] bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl flex items-center justify-center transition"
+                      className="min-h-[42px] min-w-[42px] bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl flex items-center justify-center transition"
                     >
                       <Edit3 className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onDuplicateItem(item)}
+                      aria-label={`Duplicate ${item.name}`}
+                      className="min-h-[42px] min-w-[42px] bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl flex items-center justify-center transition"
+                    >
+                      <CopyPlus className="w-4 h-4" />
                     </button>
 
                     <button
@@ -1169,7 +1204,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                         setSellingItemId(null);
                       }}
                       aria-label={`Delete ${item.name}`}
-                      className="min-h-[44px] min-w-[44px] bg-slate-800 hover:bg-rose-950 text-slate-300 hover:text-rose-300 rounded-xl flex items-center justify-center transition"
+                      className="min-h-[42px] min-w-[42px] bg-slate-800 hover:bg-rose-950 text-slate-300 hover:text-rose-300 rounded-xl flex items-center justify-center transition"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -1231,6 +1266,7 @@ export const StocktakeLedger: React.FC<StocktakeLedgerProps> = ({
                 </div>
               );
             })}
+            </div>
           </div>
 
           {/* Print-only Full Report Table (ensures clean A4 printout on both mobile & desktop) */}

@@ -173,9 +173,9 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="sheets-modal-title"
-      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 no-print"
+      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4 no-print"
     >
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto shadow-2xl">
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">

@@ -90,9 +90,9 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="listing-optimizer-title"
-      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 no-print"
+      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4 no-print"
     >
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[92dvh] overflow-y-auto shadow-2xl">
         <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3 sticky top-0 bg-slate-900 z-10">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-emerald-600/20 text-emerald-400 flex items-center justify-center shrink-0">
@@ -138,7 +138,7 @@ export const ListingOptimizerModal: React.FC<ListingOptimizerModalProps> = ({
           {!loading && result && (
             <>
               {/* Pricing Strategy Strip */}
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2 sm:gap-2.5">
                 <div className="bg-slate-950 border border-slate-800 rounded-xl p-3">
                   <div className="text-[11px] text-slate-400">Quick-Sale Price</div>
                   <div className="text-base font-bold font-mono tabular-nums text-sky-400 mt-0.5">

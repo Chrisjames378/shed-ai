@@ -370,22 +370,22 @@ function AppWorkspace() {
   }, [items, shedConfig?.scanCount]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-dvh bg-slate-950 text-slate-100 flex flex-col">
       {/* Strict 3-Zone Top Bar */}
-      <header className="sticky top-0 z-40 h-14 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 px-4 lg:px-6 flex items-center justify-between gap-8 no-print">
+      <header className="sticky top-0 z-40 h-12 sm:h-14 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 px-safe lg:px-6 flex items-center justify-between gap-3 md:gap-4 lg:gap-8 no-print">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"
-          className="inline-flex items-center gap-2.5 text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2 text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0"
         >
-          <span className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white">
+          <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white">
             <Warehouse className="w-4 h-4" />
           </span>
           <span className="font-display">ShedStock AI</span>
         </a>
 
         {/* Zone 2: Clean Single-Line Nav Links */}
-        <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-slate-400">
+        <nav className="hidden md:flex items-center gap-3.5 lg:gap-6 text-xs font-medium text-slate-400">
           <a
             href="#scanner"
             className="hover:text-white transition-colors whitespace-nowrap shrink-0"
@@ -436,7 +436,7 @@ function AppWorkspace() {
             <button
               type="button"
               onClick={() => setSheetsModalOpen(true)}
-              className="min-h-[40px] px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 transition whitespace-nowrap shrink-0"
+              className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-4 py-1.5 sm:py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 sm:gap-2 transition whitespace-nowrap shrink-0"
             >
               <FileSpreadsheet className="w-4 h-4 shrink-0" />
               <span>Google Sheets</span>
@@ -481,7 +481,7 @@ function AppWorkspace() {
       </header>
 
       {/* Main Content */}
-      <main id="top" className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-6 py-5 space-y-5">
+      <main id="top" className="flex-1 max-w-7xl w-full mx-auto px-safe lg:px-6 py-3.5 sm:py-5 space-y-4 sm:space-y-5">
         {/* Regional & Sync Context Strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 no-print">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -493,19 +493,29 @@ function AppWorkspace() {
             {user?.email && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-slate-300">{user.email}</span>
+                <span className="text-slate-300 truncate max-w-[200px] sm:max-w-none">{user.email}</span>
               </>
             )}
           </div>
-          {user && (
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="md:hidden text-slate-400 hover:text-white underline"
-            >
-              Sign Out
-            </button>
-          )}
+          <div className="flex items-center gap-3">
+            {/* Compact inline section links in phone landscape when bottom nav hides */}
+            <div className="hidden [@media(orientation:landscape)_and_(max-height:520px)]:flex md:hidden items-center gap-2.5 text-slate-300 font-medium">
+              <a href="#scanner" className="hover:text-white">Scanner</a>
+              <span aria-hidden="true" className="text-slate-600">·</span>
+              <a href="#ledger" className="hover:text-white">Ledger</a>
+              <span aria-hidden="true" className="text-slate-600">·</span>
+              <a href="#strategist" className="hover:text-white">Strategist</a>
+            </div>
+            {user && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="md:hidden text-slate-400 hover:text-white underline whitespace-nowrap"
+              >
+                Sign Out
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Toast Notification */}
@@ -531,47 +541,47 @@ function AppWorkspace() {
           </div>
         )}
 
-        {/* 4-Column KPI Summary Strip */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="print-card bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <div className="text-xs font-medium text-slate-400">Stocktake Items</div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-white mt-1">
+        {/* 4-Column KPI Summary Strip (2x2 on narrow portrait phones, 4-across on landscape phones, tablets & desktop) */}
+        <section className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="print-card bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4">
+            <div className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Stocktake Items</div>
+            <div className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-white mt-0.5 sm:mt-1">
               <AnimatedNumber value={kpis.totalUnits} />
             </div>
-            <div className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
+            <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 font-mono tabular-nums truncate">
               <AnimatedNumber value={kpis.uniqueEntries} /> unique entries
             </div>
           </div>
 
-          <div className="print-card bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <div className="text-xs font-medium text-slate-400">Unsold Shed Value</div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-emerald-400 mt-1">
+          <div className="print-card bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4">
+            <div className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Unsold Shed Value</div>
+            <div className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-emerald-400 mt-0.5 sm:mt-1 truncate">
               <AnimatedNumber value={kpis.unsoldValue} format={formatNzd} />
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">Outright NZ resale est.</div>
+            <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">Outright NZ resale est.</div>
           </div>
 
-          <div className="print-card bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <div className="text-xs font-medium text-slate-400">Cash Earned (Sold)</div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-sky-400 mt-1">
+          <div className="print-card bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4">
+            <div className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Cash Earned (Sold)</div>
+            <div className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-sky-400 mt-0.5 sm:mt-1 truncate">
               <AnimatedNumber value={kpis.soldCash} format={formatNzd} />
             </div>
-            <div className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
+            <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 font-mono tabular-nums truncate">
               <AnimatedNumber value={kpis.soldCount} /> items sold
             </div>
           </div>
 
-          <div className="print-card bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <div className="text-xs font-medium text-slate-400">AI Scans Run</div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-amber-400 mt-1">
+          <div className="print-card bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4">
+            <div className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">AI Scans Run</div>
+            <div className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-amber-400 mt-0.5 sm:mt-1">
               <AnimatedNumber value={kpis.scanCount} />
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">Visual &amp; voice valuations</div>
+            <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">Visual &amp; voice</div>
           </div>
         </section>
 
         {/* Two-Column Workspace */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start pb-16 lg:pb-0">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start pb-20 md:pb-6 lg:pb-0 [@media(orientation:landscape)_and_(max-height:520px)]:pb-4">
           <div className="lg:col-span-5">
             <ScannerPanel
               isSignedIn={Boolean(user)}
@@ -625,10 +635,10 @@ function AppWorkspace() {
         </div>
       </main>
 
-      {/* Mobile Touch Quick-Jump Navigation (< lg) */}
+      {/* Mobile Touch Quick-Jump Navigation (< md portrait; hidden in short landscape & tablets) */}
       <nav
         aria-label="Mobile quick sections"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 px-3 py-1.5 grid grid-cols-3 gap-2 no-print"
+        className="md:hidden [@media(orientation:landscape)_and_(max-height:520px)]:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 px-safe pt-1.5 pb-safe-nav grid grid-cols-3 gap-2 no-print"
       >
         <a
           href="#scanner"
