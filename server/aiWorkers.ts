@@ -321,6 +321,7 @@ Rules:
 - Never quote brand-new RRP as used price unless sealed/Like New; good used tools in NZ typically sell at 45–65% of current Bunnings/Mitre 10 NZ retail.
 - In "bulk" shelf mode OR when voice/manual notes mention multiple distinct tools/items, return separate item entries (up to 10 items).
 - In "plate" mode, prioritize reading exact brand, model number, serial, voltage/wattage/amp rating into "name" and "notes".
+- In "barcode" mode, decode or use the scanned UPC/EAN/QR/SKU code and packaging box label to identify the exact retail product, kit inclusions (e.g. skin vs battery kit), NZ RRP (Bunnings NZ / Mitre 10 NZ / Repco NZ), and realistic second-hand NZD resale value.
 - Only populate "safetyFlag" if there is a genuine hazard or NZ compliance warning (frayed cord, expired LPG cylinder, swollen lithium pack, recalled model, hazmat); otherwise "".
 - Respond strictly with valid raw JSON (no prose outside JSON): {"items": [{ "name": string, "category": string, "condition": string, "quantity": integer, "priceNzd": integer, "priceRangeLowNzd": integer, "priceRangeHighNzd": integer, "bestPlatform": string, "marketNotes": string, "safetyFlag": string, "notes": string }]}.`;
 
@@ -531,6 +532,8 @@ function buildInputParts(params: {
       'Scan this shelf or workbench photo, list every distinct sellable tool or hardware item visible (up to 10 items), and estimate NZD resale values for each.',
     plate:
       'Read the specification plate, model sticker, barcode label, or rating plate in this photo. Extract exact brand, model number, specs, and NZD resale value.',
+    barcode:
+      'Identify this boxed tool or manufactured item from its barcode/QR code payload and/or packaging label photo. Include exact SKU/barcode, brand, model, whether sealed/new or boxed, NZ retail context, and realistic NZD resale price.',
     voice: `Parse this spoken New Zealand shed stocktake note into structured item entries (split multiple items if several are mentioned) and estimate NZD resale values: "${textInput || ''}"`,
     manual: `Identify and evaluate this shed item specification for NZ resale (split multiple items if several are listed): "${textInput || ''}"`,
   };
@@ -575,10 +578,15 @@ export async function runHybridShedAnalysis(
     const w1Label =
       params.mode === 'plate'
         ? 'Spec-Plate Extractor'
-        : params.mode === 'bulk'
-          ? 'Shelf Bulk Extractor'
-          : 'Vision & NZ Valuator';
-    const thinkingLevel = params.mode === 'plate' || params.mode === 'bulk' ? 'medium' : 'low';
+        : params.mode === 'barcode'
+          ? 'Barcode & QR Lookup'
+          : params.mode === 'bulk'
+            ? 'Shelf Bulk Extractor'
+            : 'Vision & NZ Valuator';
+    const thinkingLevel =
+      params.mode === 'plate' || params.mode === 'bulk' || params.mode === 'barcode'
+        ? 'medium'
+        : 'low';
 
     callbacks?.onWorkerStart?.({
       id: 'vision_extractor',
@@ -676,7 +684,12 @@ export async function runHybridShedAnalysis(
   // Deep Hybrid Mode: Worker 1 (high) -> Worker 2 (Decisions) -> Worker 3 (Search & Grounding Refiner)
   callbacks?.onWorkerStart?.({
     id: 'vision_extractor',
-    label: params.mode === 'plate' ? 'Deep Spec Extractor' : 'Deep Vision Extractor',
+    label:
+      params.mode === 'plate'
+        ? 'Deep Spec Extractor'
+        : params.mode === 'barcode'
+          ? 'Deep Barcode & SKU Lookup'
+          : 'Deep Vision Extractor',
     model: 'gemini-4-hydrogen (high)',
     status: 'running',
     durationMs: 0,
@@ -820,6 +833,9 @@ export async function runListingOptimizerWorker(item: {
   condition: string;
   quantity: number;
   priceNzd: number;
+  priceRangeLowNzd?: number;
+  priceRangeHighNzd?: number;
+  safetyFlag?: string;
   notes?: string;
   bestPlatform?: string;
 }): Promise<OptimizedListingResult> {
@@ -828,9 +844,54 @@ export async function runListingOptimizerWorker(item: {
   const listingSchema = {
     type: Type.OBJECT,
     properties: {
-      tradeMeTitle: { type: Type.STRING, description: 'Punchy Trade Me NZ title <= 70 chars.' },
+      tradeMeTitle: {
+        type: Type.STRING,
+        description: 'Punchy Trade Me NZ title <= 80 chars (brand, model, voltage/spec).',
+      },
+      tradeMeSubtitle: {
+        type: Type.STRING,
+        description: 'Concise <= 50 char Trade Me subtitle highlight (inclusions/condition).',
+      },
+      tradeMeCategoryPath: {
+        type: Type.STRING,
+        description:
+          'Recommended Trade Me category path, e.g. "Home & living > Tools & hardware > Power tools > Drills".',
+      },
+      tradeMeCondition: {
+        type: Type.STRING,
+        enum: ['Used', 'New'],
+        description: 'Trade Me condition toggle: Used or New.',
+      },
+      startPriceNzd: {
+        type: Type.INTEGER,
+        description: 'Recommended Trade Me auction start price in NZD.',
+      },
+      reservePriceNzd: {
+        type: Type.INTEGER,
+        description: 'Recommended Trade Me reserve price in NZD.',
+      },
+      buyNowPriceNzd: {
+        type: Type.INTEGER,
+        description: 'Recommended Trade Me Buy Now price in NZD.',
+      },
+      auctionDuration: {
+        type: Type.STRING,
+        description: 'Optimal Trade Me listing duration, e.g. "7 days".',
+      },
+      pickupLocationHint: {
+        type: Type.STRING,
+        description: 'Pickup / viewing guidance for NZ buyers.',
+      },
+      shippingEstimateNzd: {
+        type: Type.STRING,
+        description: 'Realistic NZ Post courier / pickup guidance based on size & weight.',
+      },
       fbMarketplaceTitle: { type: Type.STRING, description: 'Natural FB Marketplace NZ title.' },
-      description: { type: Type.STRING, description: 'Honest Kiwi listing copy with specs, pickup/courier info, and condition transparency.' },
+      description: {
+        type: Type.STRING,
+        description:
+          'Ready-to-paste Trade Me & FB NZ listing body with bulleted specs, honest condition notes, and NZ pickup/shipping info.',
+      },
       keywords: { type: Type.ARRAY, items: { type: Type.STRING } },
       quickSaleNzd: { type: Type.INTEGER },
       askPriceNzd: { type: Type.INTEGER },
@@ -840,6 +901,15 @@ export async function runListingOptimizerWorker(item: {
     },
     required: [
       'tradeMeTitle',
+      'tradeMeSubtitle',
+      'tradeMeCategoryPath',
+      'tradeMeCondition',
+      'startPriceNzd',
+      'reservePriceNzd',
+      'buyNowPriceNzd',
+      'auctionDuration',
+      'pickupLocationHint',
+      'shippingEstimateNzd',
       'fbMarketplaceTitle',
       'description',
       'keywords',
@@ -851,9 +921,13 @@ export async function runListingOptimizerWorker(item: {
     ],
   };
 
-  const prompt = `Create a high-converting New Zealand private-sale listing package for Trade Me and Facebook Marketplace NZ:
+  const prompt = `Create a direct, ready-to-post Trade Me New Zealand listing draft (plus Facebook Marketplace NZ copy) anchored to this item's shed valuation:
 ${JSON.stringify(item)}
-Return ONLY valid JSON.`;
+Rules:
+- Anchor Buy Now / Ask, Reserve / Walk-away floor, and Start Price to the item's NZD valuation (${item.priceNzd} NZD unit est${item.priceRangeLowNzd ? `, range $${item.priceRangeLowNzd}-$${item.priceRangeHighNzd || item.priceNzd} NZD` : ''}).
+- Keep tradeMeTitle <= 80 chars and tradeMeSubtitle <= 50 chars.
+- Set tradeMeCondition to "New" only if sealed/brand new, otherwise "Used".
+- Return ONLY valid JSON.`;
 
   let parsed: Record<string, unknown> | null = null;
   let groundingSources: Array<{ title: string; url: string }> = [];
@@ -863,7 +937,7 @@ Return ONLY valid JSON.`;
       model: 'gemini-4-hydrogen',
       input: prompt,
       system_instruction:
-        'You are Worker 4 (Listing Copy & Negotiation Strategist) for New Zealand second-hand tool & shed sales. Write clear, honest Kiwi copy. Return valid raw JSON matching {"tradeMeTitle","fbMarketplaceTitle","description","keywords","quickSaleNzd","askPriceNzd","minAcceptNzd","negotiationTip","bestDayToList"}.',
+        'You are Worker 4 (Trade Me NZ Listing Draft & Negotiation Strategist) for New Zealand shed sales. Write clear, honest Kiwi copy with accurate Trade Me category paths, Start/Reserve/Buy Now pricing, and NZ shipping guidance. Return valid raw JSON matching {"tradeMeTitle","tradeMeSubtitle","tradeMeCategoryPath","tradeMeCondition","startPriceNzd","reservePriceNzd","buyNowPriceNzd","auctionDuration","pickupLocationHint","shippingEstimateNzd","fbMarketplaceTitle","description","keywords","quickSaleNzd","askPriceNzd","minAcceptNzd","negotiationTip","bestDayToList"}.',
       tools: [{ type: 'google_search' }],
       generation_config: { thinking_level: 'low' },
     });
@@ -880,7 +954,7 @@ Return ONLY valid JSON.`;
         model: 'gemini-4-hydrogen',
         input: prompt,
         system_instruction:
-          'You are Worker 4 (Listing Copy & Negotiation Strategist) for New Zealand second-hand tool & shed sales. Return valid JSON matching the schema.',
+          'You are Worker 4 (Trade Me NZ Listing Draft & Negotiation Strategist) for New Zealand second-hand tool & shed sales. Return valid JSON matching the schema.',
         response_format: listingSchema as never,
         generation_config: { thinking_level: 'low' },
       })
@@ -894,12 +968,52 @@ Return ONLY valid JSON.`;
     throw new AiServiceError('Listing Strategist failed to generate copy.', 500);
   }
 
-  const ask = clampNumber(parsed.askPriceNzd, 1, 1000000, Math.max(10, Math.round(item.priceNzd)));
-  const quick = clampNumber(parsed.quickSaleNzd, 1, ask, Math.round(ask * 0.85));
+  const baseAskFallback = Math.max(10, Math.round(item.priceNzd * Math.max(1, item.quantity)));
+  const ask = clampNumber(parsed.askPriceNzd, 1, 1000000, baseAskFallback);
+  const quick = clampNumber(
+    parsed.quickSaleNzd,
+    1,
+    ask,
+    item.priceRangeLowNzd && item.priceRangeLowNzd > 0
+      ? Math.min(ask, Math.round(item.priceRangeLowNzd * Math.max(1, item.quantity)))
+      : Math.round(ask * 0.85)
+  );
   const minFloor = clampNumber(parsed.minAcceptNzd, 1, ask, Math.round(ask * 0.8));
 
+  const buyNow = clampNumber(parsed.buyNowPriceNzd, 1, 1000000, ask);
+  const reserve = clampNumber(parsed.reservePriceNzd, 1, buyNow, minFloor);
+  const start = clampNumber(
+    parsed.startPriceNzd,
+    1,
+    reserve,
+    Math.max(1, Math.round(reserve * 0.7))
+  );
+
+  const tmCond: 'Used' | 'New' = parsed.tradeMeCondition === 'New' ? 'New' : 'Used';
+
   return {
-    tradeMeTitle: clampString(parsed.tradeMeTitle, 80, item.name),
+    tradeMeTitle: clampString(parsed.tradeMeTitle, 80, item.name.slice(0, 80)),
+    tradeMeSubtitle: clampString(parsed.tradeMeSubtitle, 50, `${item.condition} · NZ Stocktake`),
+    tradeMeCategoryPath: clampString(
+      parsed.tradeMeCategoryPath,
+      140,
+      `Home & living > Tools & hardware > ${item.category}`
+    ),
+    tradeMeCondition: tmCond,
+    startPriceNzd: start,
+    reservePriceNzd: reserve,
+    buyNowPriceNzd: buyNow,
+    auctionDuration: clampString(parsed.auctionDuration, 30, '7 days'),
+    pickupLocationHint: clampString(
+      parsed.pickupLocationHint,
+      140,
+      'Local pickup preferred (cash or Ping / bank transfer on collection)'
+    ),
+    shippingEstimateNzd: clampString(
+      parsed.shippingEstimateNzd,
+      140,
+      'Tracked NZ Post courier at buyer cost or free local pickup'
+    ),
     fbMarketplaceTitle: clampString(parsed.fbMarketplaceTitle, 100, item.name),
     description: clampString(parsed.description, 1500, item.notes || item.name),
     keywords: Array.isArray(parsed.keywords)

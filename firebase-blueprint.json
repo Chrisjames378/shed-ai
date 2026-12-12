@@ -75,7 +75,7 @@
         },
         "scanMode": {
           "type": "string",
-          "enum": ["single", "bulk", "plate", "voice", "manual"]
+          "enum": ["single", "bulk", "plate", "barcode", "voice", "manual"]
         },
         "status": {
           "type": "string",

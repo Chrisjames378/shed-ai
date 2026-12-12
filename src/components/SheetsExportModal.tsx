@@ -5,6 +5,7 @@ import {
   Download,
   ExternalLink,
   FileSpreadsheet,
+  FileText,
   Loader2,
   Printer,
   RefreshCw,
@@ -32,6 +33,7 @@ interface SheetsExportModalProps {
     linkedSheetTab: string;
     lastSyncedAt: string;
   }) => Promise<void>;
+  onExportPdf: () => void;
   onNotify: (msg: string, tone?: 'success' | 'info' | 'error') => void;
 }
 
@@ -44,6 +46,7 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
   accessToken,
   onRequestGoogleSignIn,
   onUpdateLinkedSheet,
+  onExportPdf,
   onNotify,
 }) => {
   const defaultTitle = `ShedStock AI — NZ Stocktake ${new Date().toISOString().slice(0, 10)}`;
@@ -173,14 +176,14 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="sheets-modal-title"
-      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4 no-print"
+      className="fixed inset-0 z-50 bg-slate-950/70 dark:bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4 no-print"
     >
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto shadow-2xl">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto shadow-2xl">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <FileSpreadsheet className="w-5 h-5 text-emerald-400" />
-            <h2 id="sheets-modal-title" className="text-base font-bold text-white">
+            <FileSpreadsheet className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            <h2 id="sheets-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
               Google Sheets &amp; Export
             </h2>
           </div>
@@ -188,7 +191,7 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="min-h-[40px] min-w-[40px] rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition"
+            className="min-h-[40px] min-w-[40px] rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition"
           >
             <X className="w-4 h-4" />
           </button>
@@ -197,14 +200,14 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
         <div className="p-5 space-y-5">
           {/* Google Sheets Authorization Gate */}
           {(!isSignedIn || !accessToken) && (
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
               <div className="space-y-1">
-                <h3 className="text-xs font-semibold text-white">
+                <h3 className="text-xs font-semibold text-slate-900 dark:text-white">
                   {isSignedIn
                     ? 'Reconnect Google Sheets Access'
                     : 'Sign in with Google to Export'}
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Authorize ShedStock AI to create or update your Google Sheets spreadsheets.
                 </p>
               </div>
@@ -246,15 +249,15 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
           )}
 
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-950/50 border border-rose-500/40 text-xs text-rose-200 flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/40 text-xs text-rose-700 dark:text-rose-200 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {/* Create New Google Sheet */}
           <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold text-slate-200">
+            <h3 className="text-xs font-semibold text-slate-800 dark:text-slate-200">
               Create New Google Sheet
             </h3>
             <div className="flex flex-col sm:flex-row gap-2">
@@ -263,7 +266,7 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
                 value={newSheetTitle}
                 onChange={(e) => setNewSheetTitle(e.target.value)}
                 placeholder="Spreadsheet title"
-                className="flex-1 min-h-[42px] bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 text-xs text-white focus:outline-none"
+                className="flex-1 min-h-[42px] bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 rounded-xl px-3 text-xs text-slate-900 dark:text-white focus:outline-none"
               />
               <button
                 type="button"
@@ -281,11 +284,11 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
             </div>
           </div>
 
-          <div className="border-t border-slate-800" />
+          <div className="border-t border-slate-200 dark:border-slate-800" />
 
           {/* Link & Sync Existing Google Sheet */}
           <div className="space-y-3">
-            <h3 className="text-xs font-semibold text-slate-200">
+            <h3 className="text-xs font-semibold text-slate-800 dark:text-slate-200">
               Sync to Existing Google Sheet
             </h3>
             <div className="flex flex-col sm:flex-row gap-2">
@@ -294,13 +297,13 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
                 value={sheetInput}
                 onChange={(e) => setSheetInput(e.target.value)}
                 placeholder="Paste Google Sheet URL or ID"
-                className="flex-1 min-h-[42px] bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 text-xs text-white focus:outline-none"
+                className="flex-1 min-h-[42px] bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 rounded-xl px-3 text-xs text-slate-900 dark:text-white focus:outline-none"
               />
               <button
                 type="button"
                 disabled={busyAction !== null || !accessToken || !sheetInput.trim()}
                 onClick={handleInspectExistingSheet}
-                className="min-h-[42px] px-4 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-white font-semibold text-xs rounded-xl border border-slate-700 inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                className="min-h-[42px] px-4 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-900 dark:text-white font-semibold text-xs rounded-xl border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center gap-1.5 transition whitespace-nowrap"
               >
                 {busyAction === 'inspect' ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -312,15 +315,15 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
             </div>
 
             {loadedSheetMeta && (
-              <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-white truncate flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <div className="text-xs font-semibold text-slate-900 dark:text-white truncate flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span className="truncate">{loadedSheetMeta.title}</span>
                     </div>
                     {config?.lastSyncedAt && (
-                      <p className="text-[11px] text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         Last synced {new Date(config.lastSyncedAt).toLocaleString('en-NZ')}
                       </p>
                     )}
@@ -329,7 +332,7 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
                     href={loadedSheetMeta.spreadsheetUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs font-medium text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1 shrink-0"
+                    className="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-1 shrink-0"
                   >
                     <span>Open</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -341,7 +344,7 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
                     aria-label="Select worksheet tab"
                     value={selectedTab}
                     onChange={(e) => setSelectedTab(e.target.value)}
-                    className="flex-1 min-h-[40px] bg-slate-900 border border-slate-700 rounded-xl px-3 text-xs text-white focus:outline-none"
+                    className="flex-1 min-h-[40px] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-3 text-xs text-slate-900 dark:text-white focus:outline-none"
                   >
                     {availableTabs.map((tab) => (
                       <option key={tab} value={tab}>
@@ -364,8 +367,8 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
 
                 {/* Explicit Confirmation Dialog before modifying existing Google Sheet data */}
                 {confirmOverwrite && (
-                  <div className="p-3 rounded-xl bg-amber-950/35 border border-amber-500/40 space-y-2.5">
-                    <p className="text-xs text-amber-200 leading-relaxed">
+                  <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-500/40 space-y-2.5">
+                    <p className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
                       Replace cells <span className="font-mono">A1:N{items.length + 1}</span> in tab{' '}
                       <span className="font-semibold">"{selectedTab}"</span> of{' '}
                       <span className="font-semibold">"{loadedSheetMeta.title}"</span> with{' '}
@@ -375,7 +378,7 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setConfirmOverwrite(false)}
-                        className="min-h-[38px] px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg transition"
+                        className="min-h-[38px] px-3 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-medium rounded-lg transition"
                       >
                         Cancel
                       </button>
@@ -395,28 +398,37 @@ export const SheetsExportModal: React.FC<SheetsExportModalProps> = ({
             )}
           </div>
 
-          <div className="border-t border-slate-800" />
+          <div className="border-t border-slate-200 dark:border-slate-800" />
 
-          {/* Offline CSV & Print */}
-          <div className="grid grid-cols-2 gap-2.5">
+          {/* Offline CSV, Branded PDF & Print */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
               type="button"
               onClick={() => {
                 downloadStocktakeCsv(items);
                 onNotify('Downloaded NZ stocktake CSV.', 'success');
               }}
-              className="min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-xs rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition"
+              className="min-h-[44px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 font-semibold text-xs rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2 transition"
             >
-              <Download className="w-4 h-4 text-emerald-400" />
+              <Download className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Download CSV</span>
             </button>
 
             <button
               type="button"
-              onClick={() => window.print()}
-              className="min-h-[44px] bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-xs rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition"
+              onClick={onExportPdf}
+              className="min-h-[44px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 font-semibold text-xs rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2 transition"
             >
-              <Printer className="w-4 h-4 text-sky-400" />
+              <FileText className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <span>Export PDF</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="min-h-[44px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 font-semibold text-xs rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2 transition"
+            >
+              <Printer className="w-4 h-4 text-sky-600 dark:text-sky-400" />
               <span>Print Summary</span>
             </button>
           </div>

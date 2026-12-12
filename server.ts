@@ -25,7 +25,7 @@ const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
 
 function validateScanMode(mode: unknown): ScanMode {
-  const validModes: ScanMode[] = ['single', 'bulk', 'plate', 'voice', 'manual'];
+  const validModes: ScanMode[] = ['single', 'bulk', 'plate', 'barcode', 'voice', 'manual'];
   return typeof mode === 'string' && validModes.includes(mode as ScanMode)
     ? (mode as ScanMode)
     : 'single';
@@ -201,7 +201,18 @@ async function startServer() {
 
   app.post('/api/ai/optimize-listing', async (req: Request, res: Response) => {
     try {
-      const { name, category, condition, quantity, priceNzd, notes, bestPlatform } = req.body ?? {};
+      const {
+        name,
+        category,
+        condition,
+        quantity,
+        priceNzd,
+        priceRangeLowNzd,
+        priceRangeHighNzd,
+        safetyFlag,
+        notes,
+        bestPlatform,
+      } = req.body ?? {};
       if (!name || typeof name !== 'string' || !name.trim()) {
         res.status(400).json({ error: 'Item name is required to build an NZ listing.' });
         return;
@@ -213,6 +224,11 @@ async function startServer() {
         condition: String(condition || 'Good (Working)').slice(0, 80),
         quantity: Math.max(1, Number(quantity) || 1),
         priceNzd: Math.max(0, Number(priceNzd) || 0),
+        priceRangeLowNzd:
+          priceRangeLowNzd !== undefined ? Math.max(0, Number(priceRangeLowNzd) || 0) : undefined,
+        priceRangeHighNzd:
+          priceRangeHighNzd !== undefined ? Math.max(0, Number(priceRangeHighNzd) || 0) : undefined,
+        safetyFlag: typeof safetyFlag === 'string' ? safetyFlag.slice(0, 300) : '',
         notes: typeof notes === 'string' ? notes.slice(0, 500) : '',
         bestPlatform: typeof bestPlatform === 'string' ? bestPlatform.slice(0, 80) : '',
       });

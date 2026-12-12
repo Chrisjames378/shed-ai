@@ -35,14 +35,16 @@ export class ErrorBoundary extends React.Component<
       }
 
       return (
-        <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <div className="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4 shadow-sm dark:shadow-none">
+            <div className="w-11 h-11 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-lg font-bold text-white">Something interrupted ShedStock AI</h2>
-              <p className="text-sm text-slate-400 break-words">{friendly}</p>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                Something interrupted ShedStock AI
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400 break-words">{friendly}</p>
             </div>
             <button
               type="button"

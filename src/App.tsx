@@ -9,6 +9,8 @@ import {
   Info,
   ListChecks,
   LogOut,
+  Moon,
+  Sun,
   Warehouse,
 } from 'lucide-react';
 import { AnimatedNumber } from './components/AnimatedNumber';
@@ -23,12 +25,16 @@ import { ShedStrategistPanel } from './components/ShedStrategistPanel';
 import { SheetsExportModal } from './components/SheetsExportModal';
 import { StocktakeLedger } from './components/StocktakeLedger';
 import {
+  formatAuthError,
   googleSignIn,
+  googleSignInWithRedirect,
   initAuth,
   logout,
   testFirestoreConnection,
+  type AuthFlowError,
 } from './lib/firebase';
 import { downloadStocktakeCsv } from './lib/googleSheets';
+import { exportBrandedStocktakePdf } from './lib/pdfExport';
 import {
   batchApplyAiReprice,
   batchDeleteStocktakeItems,
@@ -73,10 +79,32 @@ function AppWorkspace() {
     itemId?: string;
   } | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [ledgerCategoryFilter, setLedgerCategoryFilter] = useState<string>('all');
+  const [signingIn, setSigningIn] = useState(false);
+  const [authErrorBanner, setAuthErrorBanner] = useState<AuthFlowError | null>(null);
   const [firestoreError, setFirestoreError] = useState<Error | null>(null);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    if (typeof document !== 'undefined') {
+      return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    }
+    return 'dark';
+  });
 
   if (firestoreError) {
     throw firestoreError;
+  }
+
+  function toggleTheme() {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', next === 'dark');
+    }
+    try {
+      localStorage.setItem('shedstock_theme', next);
+    } catch {
+      // ignore storage errors
+    }
   }
 
   const notify = useCallback((message: string, tone: ToastState['tone'] = 'info') => {
@@ -94,13 +122,22 @@ function AppWorkspace() {
       setCloudOnline(res.online);
     });
 
-    const unsub = initAuth(({ user: authUser, accessToken: token, ready }) => {
-      setUser(authUser);
-      setAccessToken(token);
-      setAuthReady(ready);
-    });
+    const unsub = initAuth(
+      ({ user: authUser, accessToken: token, ready }) => {
+        setUser(authUser);
+        setAccessToken(token);
+        setAuthReady(ready);
+        if (authUser) {
+          setAuthErrorBanner(null);
+        }
+      },
+      (redirectErr) => {
+        setAuthErrorBanner(redirectErr);
+        notify(redirectErr.message, 'error');
+      }
+    );
     return unsub;
-  }, []);
+  }, [notify]);
 
   const uid = user?.uid ?? null;
 
@@ -135,15 +172,35 @@ function AppWorkspace() {
     return unsubItems;
   }, [authReady, uid]);
 
-  async function handleGoogleSignIn() {
+  async function handleGoogleSignIn(includeSheetsScope = true) {
+    if (signingIn) return;
+    setSigningIn(true);
+    setAuthErrorBanner(null);
     try {
-      const res = await googleSignIn();
-      setUser(res.user);
-      setAccessToken(res.accessToken);
-      notify(`Signed in as ${res.user.email || 'Google user'}`, 'success');
+      const res = await googleSignIn({ includeSheetsScope });
+      if (res.redirected) {
+        notify('Redirecting to Google Sign-In...', 'info');
+        return;
+      }
+      if (res.user) {
+        setUser(res.user);
+        setAccessToken(res.accessToken);
+        setAuthErrorBanner(null);
+        if (includeSheetsScope && !res.accessToken) {
+          notify(
+            `Signed in as ${res.user.email || 'Google user'}. You can grant Google Sheets permission later in Sheets Export.`,
+            'info'
+          );
+        } else {
+          notify(`Signed in as ${res.user.email || 'Google user'}`, 'success');
+        }
+      }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Google sign-in failed.';
-      notify(msg, 'error');
+      const formatted = formatAuthError(err);
+      setAuthErrorBanner(formatted);
+      notify(formatted.message, 'error');
+    } finally {
+      setSigningIn(false);
     }
   }
 
@@ -343,6 +400,15 @@ function AppWorkspace() {
     notify(`Updated item price to $${suggestedPriceNzd} NZD.`, 'success');
   }
 
+  function handleExportPdf(targetItems: StocktakeItem[] = items, filterSummary?: string) {
+    exportBrandedStocktakePdf(targetItems, {
+      ownerEmail: user?.email ?? null,
+      linkedSheetTitle: shedConfig?.linkedSpreadsheetTitle || undefined,
+      filterSummary,
+    });
+    notify(`Exported branded PDF report (${targetItems.length} entries).`, 'success');
+  }
+
   const kpis = useMemo(() => {
     let totalUnits = 0;
     let unsoldValue = 0;
@@ -370,13 +436,13 @@ function AppWorkspace() {
   }, [items, shedConfig?.scanCount]);
 
   return (
-    <div className="min-h-dvh bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-dvh bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
       {/* Strict 3-Zone Top Bar */}
-      <header className="sticky top-0 z-40 h-12 sm:h-14 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 px-safe lg:px-6 flex items-center justify-between gap-3 md:gap-4 lg:gap-8 no-print">
+      <header className="sticky top-0 z-40 h-12 sm:h-14 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-safe lg:px-6 flex items-center justify-between gap-2 md:gap-4 lg:gap-8 no-print">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"
-          className="inline-flex items-center gap-2 text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2 text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
         >
           <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white">
             <Warehouse className="w-4 h-4" />
@@ -385,44 +451,44 @@ function AppWorkspace() {
         </a>
 
         {/* Zone 2: Clean Single-Line Nav Links */}
-        <nav className="hidden md:flex items-center gap-3.5 lg:gap-6 text-xs font-medium text-slate-400">
+        <nav className="hidden md:flex items-center gap-3.5 lg:gap-6 text-xs font-medium text-slate-600 dark:text-slate-400">
           <a
             href="#scanner"
-            className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+            className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             Scanner
           </a>
           <a
             href="#ledger"
-            className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+            className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             Ledger
           </a>
           <a
             href="#strategist"
-            className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+            className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             Strategist AI
           </a>
           <button
             type="button"
-            onClick={() => downloadStocktakeCsv(items)}
-            className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+            onClick={() => handleExportPdf(items)}
+            className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
-            Export CSV
+            Export PDF
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
-            className="hover:text-white transition-colors whitespace-nowrap shrink-0"
+            onClick={() => downloadStocktakeCsv(items)}
+            className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
-            Print View
+            Export CSV
           </button>
           {user && (
             <button
               type="button"
               onClick={handleLogout}
-              className="hover:text-white transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1"
+              className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
@@ -430,13 +496,27 @@ function AppWorkspace() {
           )}
         </nav>
 
-        {/* Zone 3: Single Primary Action */}
-        <div className="flex items-center shrink-0">
+        {/* Zone 3: Theme Toggle + Primary Action */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="min-h-[38px] min-w-[38px] sm:min-h-[40px] sm:min-w-[40px] rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition shrink-0"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4 text-amber-400" />
+            ) : (
+              <Moon className="w-4 h-4 text-slate-700" />
+            )}
+          </button>
+
           {user ? (
             <button
               type="button"
               onClick={() => setSheetsModalOpen(true)}
-              className="min-h-[38px] sm:min-h-[40px] px-3 sm:px-4 py-1.5 sm:py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 sm:gap-2 transition whitespace-nowrap shrink-0"
+              className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-4 py-1.5 sm:py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 sm:gap-2 transition whitespace-nowrap shrink-0"
             >
               <FileSpreadsheet className="w-4 h-4 shrink-0" />
               <span>Google Sheets</span>
@@ -444,10 +524,11 @@ function AppWorkspace() {
           ) : (
             <button
               type="button"
-              onClick={handleGoogleSignIn}
-              className="gsi-material-button shrink-0"
+              disabled={signingIn}
+              onClick={() => handleGoogleSignIn(true)}
+              className="gsi-material-button shrink-0 max-[380px]:!px-2.5 max-[380px]:!text-xs"
             >
-              <div className="gsi-material-button-content-wrapper">
+              <div className="gsi-material-button-content-wrapper max-[380px]:!gap-1.5">
                 <div className="gsi-material-button-icon">
                   <svg
                     version="1.1"
@@ -473,7 +554,9 @@ function AppWorkspace() {
                     />
                   </svg>
                 </div>
-                <span className="gsi-material-button-contents">Sign in with Google</span>
+                <span className="gsi-material-button-contents">
+                  {signingIn ? 'Signing in...' : 'Sign in with Google'}
+                </span>
               </div>
             </button>
           )}
@@ -483,9 +566,11 @@ function AppWorkspace() {
       {/* Main Content */}
       <main id="top" className="flex-1 max-w-7xl w-full mx-auto px-safe lg:px-6 py-3.5 sm:py-5 space-y-4 sm:space-y-5">
         {/* Regional & Sync Context Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 no-print">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 no-print">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-medium text-slate-200">New Zealand Shed Stocktake</span>
+            <span className="font-medium text-slate-900 dark:text-slate-200">
+              New Zealand Shed Stocktake
+            </span>
             <span aria-hidden="true">·</span>
             <span>NZD Private-Sale Valuation</span>
             <span aria-hidden="true">·</span>
@@ -493,24 +578,36 @@ function AppWorkspace() {
             {user?.email && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-slate-300 truncate max-w-[200px] sm:max-w-none">{user.email}</span>
+                <span className="text-slate-700 dark:text-slate-300 truncate max-w-[200px] sm:max-w-none">
+                  {user.email}
+                </span>
               </>
             )}
           </div>
           <div className="flex items-center gap-3">
             {/* Compact inline section links in phone landscape when bottom nav hides */}
-            <div className="hidden [@media(orientation:landscape)_and_(max-height:520px)]:flex md:hidden items-center gap-2.5 text-slate-300 font-medium">
-              <a href="#scanner" className="hover:text-white">Scanner</a>
-              <span aria-hidden="true" className="text-slate-600">·</span>
-              <a href="#ledger" className="hover:text-white">Ledger</a>
-              <span aria-hidden="true" className="text-slate-600">·</span>
-              <a href="#strategist" className="hover:text-white">Strategist</a>
+            <div className="hidden [@media(orientation:landscape)_and_(max-height:520px)]:flex md:hidden items-center gap-2.5 text-slate-700 dark:text-slate-300 font-medium">
+              <a href="#scanner" className="hover:text-slate-950 dark:hover:text-white">
+                Scanner
+              </a>
+              <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">
+                ·
+              </span>
+              <a href="#ledger" className="hover:text-slate-950 dark:hover:text-white">
+                Ledger
+              </a>
+              <span aria-hidden="true" className="text-slate-400 dark:text-slate-600">
+                ·
+              </span>
+              <a href="#strategist" className="hover:text-slate-950 dark:hover:text-white">
+                Strategist
+              </a>
             </div>
             {user && (
               <button
                 type="button"
                 onClick={handleLogout}
-                className="md:hidden text-slate-400 hover:text-white underline whitespace-nowrap"
+                className="md:hidden text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline whitespace-nowrap"
               >
                 Sign Out
               </button>
@@ -518,34 +615,96 @@ function AppWorkspace() {
           </div>
         </div>
 
-        {/* Toast Notification */}
+        {/* Floating Viewport-Pinned Toast Notification (Always visible on mobile scroll) */}
         {toast && (
           <div
             role="status"
-            className={`px-4 py-3 rounded-xl border text-xs font-medium flex items-center gap-2 no-print ${
+            className={`fixed top-14 sm:top-16 left-1/2 -translate-x-1/2 z-50 w-[min(92vw,34rem)] px-4 py-3 rounded-xl border text-xs font-medium flex items-center justify-between gap-2.5 shadow-2xl backdrop-blur-md no-print ${
               toast.tone === 'error'
-                ? 'bg-rose-950/60 border-rose-500/40 text-rose-200'
+                ? 'bg-rose-50/95 dark:bg-rose-950/95 border-rose-300 dark:border-rose-500/50 text-rose-900 dark:text-rose-100'
                 : toast.tone === 'success'
-                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200'
-                  : 'bg-slate-900 border-slate-700 text-slate-200'
+                  ? 'bg-emerald-50/95 dark:bg-emerald-950/95 border-emerald-300 dark:border-emerald-500/50 text-emerald-900 dark:text-emerald-100'
+                  : 'bg-white/95 dark:bg-slate-900/95 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100'
             }`}
           >
-            {toast.tone === 'error' ? (
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-            ) : toast.tone === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-            ) : (
-              <Info className="w-4 h-4 text-sky-400 shrink-0" />
-            )}
-            <span>{toast.message}</span>
+            <div className="flex items-center gap-2 min-w-0">
+              {toast.tone === 'error' ? (
+                <AlertTriangle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0" />
+              ) : toast.tone === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              ) : (
+                <Info className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+              )}
+              <span className="leading-snug">{toast.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              className="text-[11px] opacity-75 hover:opacity-100 shrink-0 px-1.5 py-0.5"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* Actionable Auth Recovery Banner when Google Sign-In Fails on Mobile/Iframe */}
+        {!user && authErrorBanner && (
+          <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/40 text-xs space-y-2.5 no-print">
+            <div className="flex items-start gap-2 text-rose-900 dark:text-rose-100">
+              <AlertTriangle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="font-semibold">Google Sign-In Issue ({authErrorBanner.code})</div>
+                <p className="text-rose-700 dark:text-rose-200/90 leading-relaxed">
+                  {authErrorBanner.message}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pl-6">
+              <button
+                type="button"
+                disabled={signingIn}
+                onClick={() => handleGoogleSignIn(true)}
+                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition"
+              >
+                Try Again
+              </button>
+              <button
+                type="button"
+                disabled={signingIn}
+                onClick={() => handleGoogleSignIn(false)}
+                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-medium border border-slate-200 dark:border-slate-700 transition"
+              >
+                Sign In (Ledger Only)
+              </button>
+              {authErrorBanner.isIframe ? (
+                <a
+                  href={typeof window !== 'undefined' ? window.location.href : '/'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold inline-flex items-center transition"
+                >
+                  Open Full Tab to Sign In
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => googleSignInWithRedirect(true)}
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition"
+                >
+                  Use Redirect Sign-In
+                </button>
+              )}
+            </div>
           </div>
         )}
 
         {/* 4-Column KPI Summary Strip (2x2 on narrow portrait phones, 4-across on landscape phones, tablets & desktop) */}
         <section className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-          <div className="print-card bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4">
-            <div className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Stocktake Items</div>
-            <div className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-white mt-0.5 sm:mt-1">
+          <div className="print-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xs dark:shadow-none">
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+              Stocktake Items
+            </div>
+            <div className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5 sm:mt-1">
               <AnimatedNumber value={kpis.totalUnits} />
             </div>
             <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 font-mono tabular-nums truncate">
@@ -553,17 +712,23 @@ function AppWorkspace() {
             </div>
           </div>
 
-          <div className="print-card bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4">
-            <div className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Unsold Shed Value</div>
-            <div className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-emerald-400 mt-0.5 sm:mt-1 truncate">
+          <div className="print-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xs dark:shadow-none">
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+              Unsold Shed Value
+            </div>
+            <div className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5 sm:mt-1 truncate">
               <AnimatedNumber value={kpis.unsoldValue} format={formatNzd} />
             </div>
-            <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">Outright NZ resale est.</div>
+            <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
+              Outright NZ resale est.
+            </div>
           </div>
 
-          <div className="print-card bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4">
-            <div className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Cash Earned (Sold)</div>
-            <div className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-sky-400 mt-0.5 sm:mt-1 truncate">
+          <div className="print-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xs dark:shadow-none">
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+              Cash Earned (Sold)
+            </div>
+            <div className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-sky-600 dark:text-sky-400 mt-0.5 sm:mt-1 truncate">
               <AnimatedNumber value={kpis.soldCash} format={formatNzd} />
             </div>
             <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 font-mono tabular-nums truncate">
@@ -571,12 +736,16 @@ function AppWorkspace() {
             </div>
           </div>
 
-          <div className="print-card bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4">
-            <div className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">AI Scans Run</div>
-            <div className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-amber-400 mt-0.5 sm:mt-1">
+          <div className="print-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xs dark:shadow-none">
+            <div className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+              AI Scans Run
+            </div>
+            <div className="text-lg sm:text-2xl font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400 mt-0.5 sm:mt-1">
               <AnimatedNumber value={kpis.scanCount} />
             </div>
-            <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">Visual &amp; voice</div>
+            <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
+              Visual, barcode &amp; voice
+            </div>
           </div>
         </section>
 
@@ -594,7 +763,7 @@ function AppWorkspace() {
               onBatchSaveItems={handleBatchSaveItems}
               onUndoAutoSave={handleDeleteItem}
               onIncrementScanCount={handleIncrementScanCount}
-              onRequestSignIn={handleGoogleSignIn}
+              onRequestSignIn={() => handleGoogleSignIn(true)}
               onOpenListingOptimizer={(target) => setListingModalState({ target })}
               onNotify={notify}
             />
@@ -607,6 +776,7 @@ function AppWorkspace() {
               isSignedIn={Boolean(user)}
               linkedSheetTitle={shedConfig?.linkedSpreadsheetTitle}
               onOpenSheetsModal={() => setSheetsModalOpen(true)}
+              onExportPdf={handleExportPdf}
               onEditItem={(item) => setEditingItem(item)}
               onUpdateStatus={handleUpdateStatus}
               onAdjustQuantity={handleAdjustQuantity}
@@ -618,19 +788,27 @@ function AppWorkspace() {
               onOpenListingOptimizer={(target, itemId) =>
                 setListingModalState({ target, itemId })
               }
-              onRequestSignIn={handleGoogleSignIn}
+              onRequestSignIn={() => handleGoogleSignIn(true)}
               onNotify={notify}
+              categoryFilter={ledgerCategoryFilter}
+              onCategoryFilterChange={setLedgerCategoryFilter}
             />
+
+            {user && (
+              <CategoryBreakdown
+                items={items}
+                activeCategoryFilter={ledgerCategoryFilter}
+                onFilterLedgerCategory={setLedgerCategoryFilter}
+              />
+            )}
 
             <ShedStrategistPanel
               uid={uid}
               items={items}
               onApplySuggestedPrice={handleApplySuggestedPrice}
-              onRequestSignIn={handleGoogleSignIn}
+              onRequestSignIn={() => handleGoogleSignIn(true)}
               onNotify={notify}
             />
-
-            {user && <CategoryBreakdown items={items} />}
           </div>
         </div>
       </main>
@@ -638,27 +816,27 @@ function AppWorkspace() {
       {/* Mobile Touch Quick-Jump Navigation (< md portrait; hidden in short landscape & tablets) */}
       <nav
         aria-label="Mobile quick sections"
-        className="md:hidden [@media(orientation:landscape)_and_(max-height:520px)]:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-md border-t border-slate-800 px-safe pt-1.5 pb-safe-nav grid grid-cols-3 gap-2 no-print"
+        className="md:hidden [@media(orientation:landscape)_and_(max-height:520px)]:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-safe pt-1.5 pb-safe-nav grid grid-cols-3 gap-2 no-print"
       >
         <a
           href="#scanner"
-          className="min-h-[44px] rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-900 transition"
+          className="min-h-[44px] rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 transition"
         >
-          <Camera className="w-4 h-4 text-emerald-400" />
+          <Camera className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           <span>Scanner</span>
         </a>
         <a
           href="#ledger"
-          className="min-h-[44px] rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-900 transition"
+          className="min-h-[44px] rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 transition"
         >
-          <ListChecks className="w-4 h-4 text-sky-400" />
+          <ListChecks className="w-4 h-4 text-sky-600 dark:text-sky-400" />
           <span>Ledger</span>
         </a>
         <a
           href="#strategist"
-          className="min-h-[44px] rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-900 transition"
+          className="min-h-[44px] rounded-xl flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 transition"
         >
-          <Bot className="w-4 h-4 text-amber-400" />
+          <Bot className="w-4 h-4 text-amber-600 dark:text-amber-400" />
           <span>Strategist</span>
         </a>
       </nav>
@@ -671,12 +849,13 @@ function AppWorkspace() {
         config={shedConfig}
         isSignedIn={Boolean(user)}
         accessToken={accessToken}
-        onRequestGoogleSignIn={handleGoogleSignIn}
+        onRequestGoogleSignIn={() => handleGoogleSignIn(true)}
         onUpdateLinkedSheet={handleUpdateLinkedSheet}
+        onExportPdf={() => handleExportPdf(items)}
         onNotify={notify}
       />
 
-      {/* AI Listing Copy & Negotiation Strategist Modal */}
+      {/* Direct Trade Me Listing Draft & Negotiation Strategist Modal */}
       <ListingOptimizerModal
         open={Boolean(listingModalState)}
         target={listingModalState?.target ?? null}
@@ -688,6 +867,16 @@ function AppWorkspace() {
                   priceNzd: newPriceNzd,
                 });
                 notify(`Updated item price to $${newPriceNzd} NZD.`, 'success');
+              }
+            : undefined
+        }
+        onMarkListed={
+          listingModalState?.itemId && uid
+            ? async () => {
+                await updateStocktakeItem(uid, listingModalState.itemId!, {
+                  status: 'listed',
+                });
+                notify(`Copied Trade Me draft and marked item Listed.`, 'success');
               }
             : undefined
         }

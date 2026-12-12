@@ -22,7 +22,7 @@ export const ITEM_CONDITIONS = [
 
 export type ItemCondition = (typeof ITEM_CONDITIONS)[number];
 
-export type ScanMode = 'single' | 'bulk' | 'plate' | 'voice' | 'manual';
+export type ScanMode = 'single' | 'bulk' | 'plate' | 'barcode' | 'voice' | 'manual';
 
 export type AnalysisDepth = 'fast' | 'deep';
 
@@ -111,6 +111,15 @@ export interface AnalyzeStreamEvent {
 
 export interface OptimizedListingResult {
   tradeMeTitle: string;
+  tradeMeSubtitle: string;
+  tradeMeCategoryPath: string;
+  tradeMeCondition: 'Used' | 'New';
+  startPriceNzd: number;
+  reservePriceNzd: number;
+  buyNowPriceNzd: number;
+  auctionDuration: string;
+  pickupLocationHint: string;
+  shippingEstimateNzd: string;
   fbMarketplaceTitle: string;
   description: string;
   keywords: string[];

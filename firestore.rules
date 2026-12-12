@@ -55,7 +55,7 @@ service cloud.firestore {
     }
 
     function isValidScanMode(mode) {
-      return mode in ['single', 'bulk', 'plate', 'voice', 'manual'];
+      return mode in ['single', 'bulk', 'plate', 'barcode', 'voice', 'manual'];
     }
 
     function isValidStatus(status) {
